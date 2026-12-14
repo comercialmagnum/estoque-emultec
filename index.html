@@ -132,3 +132,102 @@ const allData = [
   {f:"UROLIFT",cod:"UL400-AM",d:"System Implante Urológico",rs:0,sc:3,sp:0,pr:8,ba:0},
   {f:"UROLIFT",cod:"UL400-4",d:"System 4 Implantes",rs:54,sc:16,sp:13,pr:10,ba:12}
 ];
+
+const familias = [...new Set(allData.map(d=>d.f))];
+const famWrap = document.getElementById('famBtns');
+familias.forEach(f => {
+  const b = document.createElement('button');
+  b.className = 'btn';
+  b.dataset.val = f;
+  b.textContent = f;
+  famWrap.appendChild(b);
+});
+
+let selEst = 'ALL', selFam = 'ALL';
+
+document.getElementById('estBtns').addEventListener('click', e => {
+  const btn = e.target.closest('.btn');
+  if (!btn) return;
+  selEst = btn.dataset.val;
+  document.querySelectorAll('#estBtns .btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+});
+
+document.getElementById('famBtns').addEventListener('click', e => {
+  const btn = e.target.closest('.btn');
+  if (!btn) return;
+  selFam = btn.dataset.val;
+  document.querySelectorAll('#famBtns .btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+});
+
+document.getElementById('hideZero').addEventListener('change', render);
+
+function render() {
+  const hideZero = document.getElementById('hideZero').checked;
+  let data = selFam === 'ALL' ? [...allData] : allData.filter(d=>d.f===selFam);
+  data.sort((a,b) => {
+    if (a.f !== b.f) return a.f.localeCompare(b.f);
+    const na = parseFloat((a.d.match(/(\d+[\.,]?\d*)\s*(cm|C|mm)?/i)||[])[1]) || 0;
+    const nb = parseFloat((b.d.match(/(\d+[\.,]?\d*)\s*(cm|C|mm)?/i)||[])[1]) || 0;
+    if (na !== nb) return na - nb;
+    return a.d.localeCompare(b.d);
+  });
+  const showAll = selEst === 'ALL';
+  const states = showAll ? ['rs','sc','sp','pr','ba'] : [selEst];
+  const sLabels = {rs:'RS',sc:'SC',sp:'SP',pr:'PR',ba:'BA'};
+  const sColors = {rs:'#3266ad',sc:'#1D9E75',sp:'#D85A30',pr:'#7F77DD',ba:'#E6A817'};
+
+  if (hideZero) {
+    data = showAll ? data.filter(d=>(d.rs+d.sc+d.sp+d.pr+d.ba)>0) : data.filter(d=>d[selEst]>0);
+  }
+
+  document.getElementById('countLabel').textContent = data.length + ' produtos';
+
+  let currentFam = '';
+  let html = '<table><thead><tr><th>Família</th><th>Código</th><th>Descrição</th>';
+  states.forEach(s => { html += '<th class="num" style="min-width:60px;">'+sLabels[s]+'</th>'; });
+  html += '<th class="num">Total</th></tr></thead><tbody>';
+
+  const totals = {}; states.forEach(s=>totals[s]=0); let gt=0;
+
+  data.forEach(r => {
+    const t = states.reduce((sum,s)=>sum+r[s],0);
+    states.forEach(s=>totals[s]+=r[s]); gt+=t;
+    const nf = r.f!==currentFam; if(nf) currentFam=r.f;
+    html += '<tr class="'+(nf?'fam-start':'')+'">';
+    html += '<td class="fam">'+(nf?r.f:'')+'</td>';
+    html += '<td class="cod">'+r.cod+'</td>';
+    html += '<td>'+r.d+'</td>';
+    states.forEach(s => { html += '<td class="num">'+(r[s]||'<span class="dash">-</span>')+'</td>'; });
+    html += '<td class="num" style="font-weight:600;">'+t+'</td></tr>';
+  });
+
+  html += '</tbody><tfoot><tr><td colspan="3">Total</td>';
+  states.forEach(s => { html += '<td class="num">'+totals[s]+'</td>'; });
+  html += '<td class="num">'+gt+'</td></tr></tfoot></table>';
+
+  if (!data.length) html = '<p style="padding:20px;color:#aaa;">Nenhum produto com saldo para este filtro.</p>';
+  document.getElementById('tableWrap').innerHTML = html;
+}
+
+render();
+</script>
+</div>
+
+<script>
+function checkPwd() {
+  var p = document.getElementById('pwd').value;
+  if (btoa(p) === 'bWFnbnVtQGVzdG9xdWU=') {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+  } else {
+    document.getElementById('pwd-error').style.display = 'block';
+    document.getElementById('pwd').value = '';
+  }
+}
+</script>
+</body>
+</html>
